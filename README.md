@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="CardForge: business cards you share by QR code" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="Punched card for CardForge with a QR code that opens the live site" width="640"></p>
 
 <p align="center">
   <a href="https://pabitra-hota.github.io/Digital-Business-Card-Generator/">Live demo</a> |
