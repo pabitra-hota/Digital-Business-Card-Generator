@@ -1,201 +1,53 @@
-# CardForge - QR Card Generator
+<p align="center"><img src="docs/banner.svg" alt="CardForge: business cards you share by QR code" width="100%"></p>
 
-CardForge is a static frontend web app built with HTML, CSS, and vanilla JavaScript. It works on GitHub Pages and uses Firebase Authentication with email verification plus saved cards.
+<p align="center">
+  <a href="https://pabitra-hota.github.io/Digital-Business-Card-Generator/">Live demo</a> |
+  <a href="#run-it-locally">Run it locally</a> |
+  <a href="#limits">Limits</a> |
+  <a href="LICENSE">MIT license</a>
+</p>
 
-Users can sign up, verify their email, log in, generate digital business cards, create QR codes and open the same card design on mobile by scanning the QR code.
+CardForge makes a digital business card and a QR code for it. Someone scans the code, your card opens in their phone's browser, and one tap saves you as a contact. They don't need an account or an app.
 
-## File Structure
+<p align="center"><img src="docs/preview.png" alt="A card opened from its QR code" width="640"></p>
 
-```text
-project-root
-├── index.html
-├── login.html
-├── signup.html
-├── dashboard.html
-├── card.html
-├── about.html
-├── contact.html
-├── css/
-│   └── style.css
-├── js/
-│   ├── firebase.js
-│   ├── auth.js
-│   ├── main.js
-│   ├── card.js
-│   └── storage.js
-└── README.md
-```
+## How to use it
 
-## Features
+1. Sign up, then open the link in the verification email.
+2. Fill in your details and pick one of 8 themes, a font and an alignment. The preview updates as you type.
+3. Press "Generate QR Code".
+4. Share the code, or download the card or the QR code as a PNG.
 
-- Static project: no Node.js server required.
-- GitHub Pages deployable.
-- Separate login and signup pages.
-- Firebase Email/Password Authentication.
-- Email verification after signup.
-- Login blocked until email is verified.
-- Dashboard blocked for unverified users.
-- Each Firebase user sees only their own cards.
-- Live business card preview.
-- Multiple card themes, fonts, and text alignment options.
-- QR code contains encoded card data and deployed `card.html` URL.
-- QR scan opens the same card design on mobile.
-- Saved card preview with QR code.
-- Card PNG download using `html2canvas`.
-- QR code PNG download.
-- About and contact pages included.
+Your cards are saved to your account and listed on the dashboard.
 
-## Firebase Files
+## How the QR code works
 
-Firebase is initialized in:
+The whole card is packed into the link inside the QR code:
 
 ```text
-js/firebase.js
+card.html?data=<card details as base64 JSON>
 ```
 
-The app uses Firebase compat scripts, so it does not require npm, modules, or a build step.
+`card.html` unpacks that text and draws the card, so opening a card needs no database and no login.
 
-Required Firebase scripts are included in:
+## Run it locally
 
-```text
-index.html
-login.html
-signup.html
-dashboard.html
+There is nothing to install or build. Serve the folder with any static server:
+
+```bash
+git clone https://github.com/pabitra-hota/Digital-Business-Card-Generator.git
+cd Digital-Business-Card-Generator
+python3 -m http.server 8000
 ```
 
-## Firebase Authentication Flow
+Open http://localhost:8000. A QR code made on localhost won't open on a phone, because the phone looks for localhost on itself.
 
-### Signup
+## Use your own Firebase project
 
-1. User enters email and password.
-2. Firebase creates the account.
-3. Firebase sends a verification email.
-4. User must open the verification email and verify the account.
-5. User returns to the app and logs in.
-
-The verification email uses an action URL that returns to:
-
-```text
-login.html?verified=true
-```
-
-### Login
-
-Login uses Firebase Authentication.
-
-If the user email is not verified, login is blocked and the user is signed out.
-
-Only verified users can access:
-
-```text
-dashboard.html
-```
-
-## Firestore Card Storage
-
-Generated cards are stored in Firestore collection:
-
-```text
-cards
-```
-
-Each saved card includes:
-
-```js
-{
-  id,
-  userEmail,
-  name,
-  title,
-  company,
-  tagline,
-  email,
-  phone,
-  website,
-  linkedin,
-  social,
-  fontStyle,
-  textAlign,
-  themeName,
-  color,
-  accent,
-  timestamp,
-  userId
-}
-```
-
-`userId` is the Firebase user UID. Cards are loaded using:
-
-```js
-db.collection("cards").where("userId", "==", user.uid)
-```
-
-This means each user sees only their own saved cards.
-
-Cards are not stored in localStorage anymore.
-
-## QR Encode and Decode
-
-When a card is generated, the full card object is converted to JSON and encoded:
-
-```js
-btoa(unescape(encodeURIComponent(JSON.stringify(card))))
-```
-
-The QR code contains a deployed URL like:
-
-```text
-https://username.github.io/repository-name/card.html?data=ENCODED_DATA
-```
-
-On `card.html`, the card data is decoded:
-
-```js
-JSON.parse(decodeURIComponent(escape(atob(data))))
-```
-
-This allows the card to open correctly on a phone after scanning the QR code.
-
-## Firebase Setup Required
-
-Before deployment, configure Firebase:
-
-1. Open Firebase Console.
-2. Create or open project:
-
-```text
-cardforge-db
-```
-
-3. Enable Authentication.
-4. Enable Email/Password sign-in.
-5. Enable Firestore Database.
-6. Add your GitHub Pages domain to Firebase Authentication authorized domains:
-
-```text
-your-github-username.github.io
-```
-
-Do not include `https://` in authorized domains.
-
-7. In Firebase Authentication email templates, set the continue/action URL to your GitHub Pages site:
-
-```text
-https://your-github-username.github.io/your-repository-name/
-```
-
-Example:
-
-```text
-https://pabitra.github.io/cardforge/
-```
-
-## Firestore Rules
-
-For testing, Firebase test mode can work.
-
-For safer user-based access, use rules like:
+1. Create a Firebase project and turn on Email/Password sign-in and Firestore.
+2. Replace the config in `js/firebase.js` with yours.
+3. Add your domain under Authentication, Settings, Authorized domains.
+4. Publish these Firestore rules:
 
 ```js
 rules_version = '2';
@@ -205,7 +57,6 @@ service cloud.firestore {
     match /cards/{cardId} {
       allow read: if request.auth != null
                   && request.auth.uid == resource.data.userId;
-
       allow create: if request.auth != null
                     && request.auth.token.email_verified == true
                     && request.auth.uid == request.resource.data.userId;
@@ -214,80 +65,21 @@ service cloud.firestore {
 }
 ```
 
-## How To Use
+## Files
 
-1. Open `index.html` or `login.html`.
-2. Create an account from `signup.html`.
-3. Open the verification email.
-4. Verify the email address.
-5. Return to the app and log in.
-6. Open the dashboard.
-7. Fill in card details.
-8. Click `Generate QR Code`.
-9. Scan the QR code on a phone.
-10. Download saved card PNG or QR PNG if needed.
+| File | Job |
+|---|---|
+| `js/auth.js` | Sign up, email verification, login |
+| `js/main.js` | Dashboard, themes, QR code, PNG download |
+| `js/storage.js` | Saves and loads cards in Firestore |
+| `js/card.js` | The page that opens from a QR code |
 
-## GitHub Pages Deployment Steps
+## Limits
 
-1. Create a GitHub repository.
-2. Upload the project files directly into the repository root.
-3. Do not upload `.DS_Store`.
-4. Required upload structure:
+- Anyone with the QR code or link can read everything on the card.
+- A printed QR code can't be edited. If your details change, make a new one.
+- The card form accepts only Gmail addresses.
 
-```text
-repository-root
-├── index.html
-├── login.html
-├── signup.html
-├── dashboard.html
-├── card.html
-├── about.html
-├── contact.html
-├── README.md
-├── css/
-│   └── style.css
-└── js/
-    ├── firebase.js
-    ├── auth.js
-    ├── main.js
-    ├── card.js
-    ├── storage.js
-    └── sampleData.js
-```
+## License
 
-5. Open repository `Settings`.
-6. Go to `Pages`.
-7. Under `Build and deployment`, choose:
-
-```text
-Source: Deploy from a branch
-Branch: main
-Folder: /root
-```
-
-8. Click `Save`.
-9. Wait for GitHub Pages to publish the site.
-
-Final URL format:
-
-```text
-https://your-github-username.github.io/your-repository-name/
-```
-
-## Why localhost QR Failed
-
-A QR code with `localhost` works only on the same computer. When a phone scans it, the phone treats `localhost` as the phone itself.
-
-GitHub Pages gives the project a public HTTPS URL. The QR code can then open `card.html` correctly on any phone.
-
-## Important Notes
-
-- No backend server is required.
-- No npm is required.
-- No React or framework is used.
-- Firebase Authentication handles signup and login.
-- Firebase email verification is required before login.
-- Firestore stores generated cards.
-- Cards are saved only for verified users.
-- QR landing page does not require login because card data is encoded inside the QR URL.
-- The same card design is used in dashboard preview, saved cards, and mobile QR landing page.
+[MIT](LICENSE), by Pabitra Ranjan Hota.
